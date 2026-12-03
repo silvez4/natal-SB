@@ -220,9 +220,7 @@ export default function CapturePage() {
                   className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  {sendingWhatsapp
-                    ? "Enviando..."
-                    : "Enviar Foto no WhatsApp (Cidadão + Prefeitura)"}
+                  {sendingWhatsapp ? "Enviando..." : "Enviar Foto WhatsApp"}
                 </button>
 
                 <button
