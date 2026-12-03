@@ -1,0 +1,54 @@
+server:
+  port: ${PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: evento-foto-api
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/evento_sb}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 15MB
+
+app:
+  cors:
+    allowed-origins: ${FRONTEND_ORIGIN:http://localhost:3000}
+  jwt:
+    # Em produção, defina JWT_SECRET com pelo menos 32 bytes aleatórios (base64 ou texto longo)
+    secret: ${JWT_SECRET:dev-only-change-me-in-production-super-secret-key-2026-evento-sb}
+    expiration-ms: ${JWT_EXPIRATION_MS:43200000}
+  storage:
+    # Interface plugável: 'local' (disco/volume) ou 's3' (futuro)
+    provider: ${STORAGE_PROVIDER:local}
+    base-dir: ${STORAGE_BASE_DIR:./storage}
+  whatsapp:
+    enabled: ${WHATSAPP_ENABLED:false}
+    api-version: ${WHATSAPP_API_VERSION:v21.0}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    prefeitura-copy-number: ${WHATSAPP_PREFEITURA_NUMBER:}
+    default-caption: ${WHATSAPP_DEFAULT_CAPTION:Sua foto oficial - Evento Prefeitura Senhor do Bonfim!}
+  seed:
+    admin-name: ${APP_INITIAL_ADMIN_NAME:Administrador Prefeitura}
+    admin-email: ${APP_INITIAL_ADMIN_EMAIL:admin@prefeitura.gov.br}
+    admin-password: ${APP_INITIAL_ADMIN_PASSWORD:Admin@123456}
+    staff-name: ${APP_INITIAL_STAFF_NAME:Funcionário Evento}
+    staff-email: ${APP_INITIAL_STAFF_EMAIL:funcionario@prefeitura.gov.br}
+    staff-password: ${APP_INITIAL_STAFF_PASSWORD:Evento@123456}
