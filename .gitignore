@@ -3,6 +3,8 @@ node_modules/
 .next/
 out/
 backend/target/
+*.tsbuildinfo
+next-env.d.ts
 
 # Local databases & uploaded files
 backend/data/

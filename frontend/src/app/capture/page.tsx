@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   RefreshCw,
   Send,
-  SwitchCamera,
-  Upload,
   UserPlus,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -26,8 +24,6 @@ export default function CapturePage() {
   const [templateInfo, setTemplateInfo] = useState<TemplateInfo | null>(null);
   const [templateUrl, setTemplateUrl] = useState<string | null>(null);
 
-  const [cameraActive, setCameraActive] = useState(false);
-  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [capturedPreviewUrl, setCapturedPreviewUrl] = useState<string | null>(null);
 
@@ -37,8 +33,6 @@ export default function CapturePage() {
   const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -60,74 +54,14 @@ export default function CapturePage() {
     loadTemplate();
     return () => {
       mounted = false;
-      stopCamera();
     };
   }, []);
-
-  async function startCamera(mode: "environment" | "user" = facingMode) {
-    setError(null);
-    stopCamera();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 1280 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      setCameraActive(true);
-    } catch {
-      setError(
-        "Não foi possível abrir a câmera diretamente. Use o botão 'Tirar / Enviar Foto' abaixo."
-      );
-    }
-  }
-
-  function stopCamera() {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    setCameraActive(false);
-  }
-
-  function toggleFacingMode() {
-    const next = facingMode === "environment" ? "user" : "environment";
-    setFacingMode(next);
-    if (cameraActive) {
-      startCamera(next);
-    }
-  }
-
-  function takeSnapshot() {
-    const video = videoRef.current;
-    if (!video) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 1080;
-    canvas.height = video.videoHeight || 1080;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          setCapturedBlob(blob);
-          setCapturedPreviewUrl(URL.createObjectURL(blob));
-          stopCamera();
-        }
-      },
-      "image/jpeg",
-      0.92
-    );
-  }
 
   function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setCapturedBlob(file);
     setCapturedPreviewUrl(URL.createObjectURL(file));
-    stopCamera();
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -321,30 +255,10 @@ export default function CapturePage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => startCamera()}
-                    className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-800 hover:bg-rose-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3.5 py-2 rounded-lg bg-rose-50 text-rose-800 hover:bg-rose-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
-                    Abrir Câmera
-                  </button>
-
-                  {cameraActive && (
-                    <button
-                      type="button"
-                      onClick={toggleFacingMode}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <SwitchCamera className="w-4 h-4" />
-                      Inverter
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Upload className="w-4 h-4" />
                     Tirar / Enviar Foto
                   </button>
                   <input
@@ -358,17 +272,9 @@ export default function CapturePage() {
                 </div>
               </div>
 
-              {/* Camera / Preview frame container */}
+              {/* Preview frame container */}
               <div className="relative w-full max-w-sm mx-auto aspect-[4/5] rounded-2xl overflow-hidden bg-slate-900 border border-slate-300 flex items-center justify-center">
-                {cameraActive ? (
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover"
-                  />
-                ) : capturedPreviewUrl ? (
+                {capturedPreviewUrl ? (
                   <img
                     src={capturedPreviewUrl}
                     alt="Prévia da foto"
@@ -376,7 +282,7 @@ export default function CapturePage() {
                   />
                 ) : (
                   <div className="text-center text-slate-400 px-6 text-sm">
-                    Clique em &ldquo;Abrir Câmera&rdquo; ou &ldquo;Tirar / Enviar Foto&rdquo; para fotografar o cidadão.
+                    Clique em &ldquo;Tirar / Enviar Foto&rdquo; para fotografar o cidadão.
                   </div>
                 )}
 
@@ -389,28 +295,11 @@ export default function CapturePage() {
                 )}
               </div>
 
-              {cameraActive && (
+              {capturedPreviewUrl && (
                 <div className="flex justify-center">
                   <button
                     type="button"
-                    onClick={takeSnapshot}
-                    className="px-6 py-3 rounded-full bg-rose-700 hover:bg-rose-800 text-white font-semibold text-sm shadow-lg flex items-center gap-2 cursor-pointer"
-                  >
-                    <Camera className="w-5 h-5" />
-                    Capturar Foto Agora
-                  </button>
-                </div>
-              )}
-
-              {capturedPreviewUrl && !cameraActive && (
-                <div className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCapturedBlob(null);
-                      setCapturedPreviewUrl(null);
-                      startCamera();
-                    }}
+                    onClick={() => fileInputRef.current?.click()}
                     className="text-xs text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
