@@ -57,11 +57,37 @@ export default function CapturePage() {
     };
   }, []);
 
-  function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+  async function normalizePhotoOrientation(file: File): Promise<Blob> {
+    const maxDim = 1800;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.round(bitmap.width * scale);
+      const h = Math.round(bitmap.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        bitmap.close();
+        return file;
+      }
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      bitmap.close();
+      return await new Promise<Blob>((resolve) => {
+        canvas.toBlob((b) => resolve(b || file), "image/jpeg", 0.92);
+      });
+    } catch {
+      return file;
+    }
+  }
+
+  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setCapturedBlob(file);
-    setCapturedPreviewUrl(URL.createObjectURL(file));
+    const normalized = await normalizePhotoOrientation(file);
+    setCapturedBlob(normalized);
+    setCapturedPreviewUrl(URL.createObjectURL(normalized));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -272,8 +298,15 @@ export default function CapturePage() {
                 </div>
               </div>
 
-              {/* Preview frame container */}
-              <div className="relative w-full max-w-sm mx-auto aspect-[4/5] rounded-2xl overflow-hidden bg-slate-900 border border-slate-300 flex items-center justify-center">
+              {/* Preview frame container - adapts to active template aspect ratio */}
+              <div
+                style={{
+                  aspectRatio: templateInfo
+                    ? `${templateInfo.width} / ${templateInfo.height}`
+                    : "4 / 5",
+                }}
+                className="relative w-full max-w-sm mx-auto rounded-2xl overflow-hidden bg-slate-900 border border-slate-300 flex items-center justify-center"
+              >
                 {capturedPreviewUrl ? (
                   <img
                     src={capturedPreviewUrl}
@@ -290,7 +323,7 @@ export default function CapturePage() {
                   <img
                     src={templateUrl}
                     alt="Moldura ativa"
-                    className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
                   />
                 )}
               </div>

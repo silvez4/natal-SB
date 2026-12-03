@@ -145,7 +145,10 @@ export default function AdminTemplatePage() {
                 t.active ? "border-rose-600 ring-2 ring-rose-100" : "border-slate-200"
               }`}
             >
-              <div className="aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-200">
+              <div
+                style={{ aspectRatio: `${t.width} / ${t.height}` }}
+                className="max-h-96 mx-auto rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-200"
+              >
                 {previewUrls[t.id] ? (
                   <img
                     src={previewUrls[t.id]}
