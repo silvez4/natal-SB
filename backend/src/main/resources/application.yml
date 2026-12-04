@@ -35,9 +35,13 @@ app:
     secret: ${JWT_SECRET:dev-only-change-me-in-production-super-secret-key-2026-evento-sb}
     expiration-ms: ${JWT_EXPIRATION_MS:43200000}
   storage:
-    # Interface plugável: 'local' (disco/volume) ou 's3' (futuro)
+    # Interface plugável: 'local' (disco/volume) ou 'supabase' (Supabase Storage bucket)
     provider: ${STORAGE_PROVIDER:local}
     base-dir: ${STORAGE_BASE_DIR:./storage}
+    supabase:
+      url: ${SUPABASE_URL:}
+      service-key: ${SUPABASE_SERVICE_KEY:}
+      bucket: ${SUPABASE_STORAGE_BUCKET:evento-fotos}
   whatsapp:
     enabled: ${WHATSAPP_ENABLED:false}
     api-version: ${WHATSAPP_API_VERSION:v21.0}
