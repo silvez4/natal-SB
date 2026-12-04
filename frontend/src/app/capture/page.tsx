@@ -276,7 +276,7 @@ export default function CapturePage() {
                   className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  Enviar Foto WhatsApp (Cidadão)
+                  Enviar Foto WhatsApp
                 </a>
 
                 <a
