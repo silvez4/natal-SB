@@ -3,6 +3,7 @@ package br.gov.prefeitura.eventofoto.controller;
 import br.gov.prefeitura.eventofoto.domain.AppUser;
 import br.gov.prefeitura.eventofoto.domain.PhotoTemplate;
 import br.gov.prefeitura.eventofoto.repository.AppUserRepository;
+import br.gov.prefeitura.eventofoto.repository.CitizenPhotoRecordRepository;
 import br.gov.prefeitura.eventofoto.repository.PhotoTemplateRepository;
 import br.gov.prefeitura.eventofoto.service.ImageCompositionService;
 import br.gov.prefeitura.eventofoto.service.StorageService;
@@ -23,17 +24,20 @@ import java.util.UUID;
 public class TemplateController {
 
     private final PhotoTemplateRepository templateRepository;
+    private final CitizenPhotoRecordRepository recordRepository;
     private final AppUserRepository userRepository;
     private final ImageCompositionService imageService;
     private final StorageService storageService;
 
     public TemplateController(
             PhotoTemplateRepository templateRepository,
+            CitizenPhotoRecordRepository recordRepository,
             AppUserRepository userRepository,
             ImageCompositionService imageService,
             StorageService storageService
     ) {
         this.templateRepository = templateRepository;
+        this.recordRepository = recordRepository;
         this.userRepository = userRepository;
         this.imageService = imageService;
         this.storageService = storageService;
@@ -114,6 +118,22 @@ public class TemplateController {
         deactivateAll();
         target.setActive(true);
         return toDto(templateRepository.save(target));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/admin/templates/{id}")
+    public ResponseEntity<Void> deleteTemplate(@PathVariable UUID id) {
+        PhotoTemplate target = templateRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Moldura não encontrada."));
+        if (target.isActive()) {
+            throw new IllegalArgumentException("Não é possível excluir a moldura ativa. Ative outra moldura primeiro.");
+        }
+        if (recordRepository.existsByTemplateId(id)) {
+            throw new IllegalArgumentException("Esta moldura já foi usada em fotos registradas e não pode ser excluída.");
+        }
+        storageService.delete(target.getStorageKey());
+        templateRepository.delete(target);
+        return ResponseEntity.noContent().build();
     }
 
     private void deactivateAll() {

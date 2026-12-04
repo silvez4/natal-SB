@@ -50,6 +50,20 @@ public class LocalStorageService implements StorageService {
         return Files.readAllBytes(targetFile);
     }
 
+    @Override
+    public void delete(String storageKey) {
+        if (storageKey == null || storageKey.contains("..") || storageKey.startsWith("/")) {
+            return;
+        }
+        try {
+            Path targetFile = baseDir.resolve(storageKey).normalize();
+            if (targetFile.startsWith(baseDir)) {
+                Files.deleteIfExists(targetFile);
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
     private String sanitizeSegment(String segment) {
         if (segment == null || segment.isBlank() || segment.contains("..") || segment.contains("/") || segment.contains("\\")) {
             throw new SecurityException("Segmento de caminho inválido.");

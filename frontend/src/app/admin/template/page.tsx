@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Image as ImageIcon, Upload } from "lucide-react";
+import { CheckCircle2, Image as ImageIcon, Trash2, Upload } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { apiFetch, fetchProtectedImageUrl, TemplateInfo } from "@/lib/api";
 
@@ -72,6 +72,21 @@ export default function AdminTemplatePage() {
       await loadTemplates();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao ativar moldura.");
+    }
+  }
+
+  async function handleDelete(id: string, templateName: string) {
+    if (!confirm(`Deseja realmente excluir a moldura "${templateName}"?`)) {
+      return;
+    }
+    setError(null);
+    try {
+      await apiFetch<void>(`/admin/templates/${id}`, {
+        method: "DELETE",
+      });
+      await loadTemplates();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao excluir moldura.");
     }
   }
 
@@ -171,12 +186,22 @@ export default function AdminTemplatePage() {
                   Moldura Ativa
                 </div>
               ) : (
-                <button
-                  onClick={() => handleActivate(t.id)}
-                  className="w-full py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-                >
-                  Ativar esta Moldura
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleActivate(t.id)}
+                    className="flex-1 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                  >
+                    Ativar esta Moldura
+                  </button>
+                  <button
+                    onClick={() => handleDelete(t.id, t.name)}
+                    title="Excluir moldura"
+                    className="px-3 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Excluir
+                  </button>
+                </div>
               )}
             </div>
           ))}

@@ -85,6 +85,28 @@ public class SupabaseStorageService implements StorageService {
         }
     }
 
+    @Override
+    public void delete(String storageKey) {
+        if (storageKey == null || storageKey.contains("..") || storageKey.startsWith("/")) {
+            return;
+        }
+        String[] parts = storageKey.split("/", 2);
+        if (parts.length != 2) {
+            return;
+        }
+        try {
+            var req = restClient.delete()
+                    .uri("/storage/v1/object/{bucket}/{folder}/{file}", bucket, parts[0], parts[1])
+                    .header("apikey", serviceKey);
+            if (!serviceKey.startsWith("sb_secret_")) {
+                req = req.header("Authorization", "Bearer " + serviceKey);
+            }
+            req.retrieve().toBodilessEntity();
+        } catch (Exception ignored) {
+            // Ignore missing file on storage when cleaning up old records
+        }
+    }
+
     private String sanitizeSegment(String segment) {
         if (segment == null || segment.isBlank() || segment.contains("..") || segment.contains("/") || segment.contains("\\")) {
             throw new SecurityException("Segmento de caminho inválido.");

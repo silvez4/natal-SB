@@ -50,4 +50,6 @@ public interface CitizenPhotoRecordRepository extends JpaRepository<CitizenPhoto
     );
 
     long countByCreatedAtBetween(Instant startDate, Instant endDate);
+
+    boolean existsByTemplateId(UUID templateId);
 }
