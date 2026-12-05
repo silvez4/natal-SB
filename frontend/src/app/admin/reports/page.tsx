@@ -42,6 +42,7 @@ export default function AdminReportsPage() {
   const [totalElements, setTotalElements] = useState(0);
   const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch<AdminUser[]>("/admin/users").then(setUsers).catch(() => {});
@@ -49,6 +50,7 @@ export default function AdminReportsPage() {
 
   const loadReport = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams();
       if (userId) params.set("userId", userId);
@@ -79,6 +81,8 @@ export default function AdminReportsPage() {
         })
       );
       setThumbUrls(urls);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao carregar relatório.");
     } finally {
       setLoading(false);
     }
@@ -162,6 +166,12 @@ export default function AdminReportsPage() {
         </div>
 
         {/* Filters */}
+        {error && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+
         <div className="bg-white rounded-2xl border border-slate-200 p-4 grid sm:grid-cols-4 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">

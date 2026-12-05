@@ -133,11 +133,11 @@ public class PhotoRecordController {
     @GetMapping("/my-recent")
     public List<RecordDto> myRecent(@AuthenticationPrincipal UserDetails principal) {
         AppUser user = userRepository.findByEmailIgnoreCase(principal.getUsername()).orElseThrow();
-        return recordRepository.findFiltered(
+        return recordRepository.findFilteredByUser(
                         user.getId(),
                         Instant.EPOCH,
                         Instant.parse("2100-01-01T00:00:00Z"),
-                        null,
+                        "",
                         PageRequest.of(0, 15)
                 )
                 .getContent()

@@ -17,14 +17,31 @@ public interface CitizenPhotoRecordRepository extends JpaRepository<CitizenPhoto
         SELECT r FROM CitizenPhotoRecord r
         JOIN FETCH r.createdBy u
         JOIN FETCH r.template t
-        WHERE (:createdById IS NULL OR u.id = :createdById)
-          AND r.createdAt >= :startDate
+        WHERE r.createdAt >= :startDate
           AND r.createdAt <= :endDate
-          AND (:search IS NULL OR LOWER(r.citizenName) LIKE LOWER(CONCAT('%', :search, '%'))
+          AND (LOWER(r.citizenName) LIKE LOWER(CONCAT('%', :search, '%'))
                OR r.citizenWhatsapp LIKE CONCAT('%', :search, '%'))
         ORDER BY r.createdAt DESC
         """)
-    Page<CitizenPhotoRecord> findFiltered(
+    Page<CitizenPhotoRecord> findFilteredAll(
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
+    @Query("""
+        SELECT r FROM CitizenPhotoRecord r
+        JOIN FETCH r.createdBy u
+        JOIN FETCH r.template t
+        WHERE u.id = :createdById
+          AND r.createdAt >= :startDate
+          AND r.createdAt <= :endDate
+          AND (LOWER(r.citizenName) LIKE LOWER(CONCAT('%', :search, '%'))
+               OR r.citizenWhatsapp LIKE CONCAT('%', :search, '%'))
+        ORDER BY r.createdAt DESC
+        """)
+    Page<CitizenPhotoRecord> findFilteredByUser(
             @Param("createdById") UUID createdById,
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate,
@@ -39,11 +56,26 @@ public interface CitizenPhotoRecordRepository extends JpaRepository<CitizenPhoto
         FROM CitizenPhotoRecord r
         WHERE r.createdAt >= :startDate
           AND r.createdAt <= :endDate
-          AND (:createdById IS NULL OR r.createdBy.id = :createdById)
         GROUP BY r.createdBy.id, r.createdBy.name, r.createdBy.email
         ORDER BY COUNT(r) DESC
         """)
-    List<Object[]> aggregateByStaff(
+    List<Object[]> aggregateAllStaff(
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate
+    );
+
+    @Query("""
+        SELECT r.createdBy.id, r.createdBy.name, r.createdBy.email, COUNT(r),
+               SUM(CASE WHEN r.citizenWhatsappStatus = br.gov.prefeitura.eventofoto.domain.WhatsAppStatus.SENT
+                          OR r.citizenWhatsappStatus = br.gov.prefeitura.eventofoto.domain.WhatsAppStatus.SIMULATED THEN 1 ELSE 0 END)
+        FROM CitizenPhotoRecord r
+        WHERE r.createdBy.id = :createdById
+          AND r.createdAt >= :startDate
+          AND r.createdAt <= :endDate
+        GROUP BY r.createdBy.id, r.createdBy.name, r.createdBy.email
+        ORDER BY COUNT(r) DESC
+        """)
+    List<Object[]> aggregateBySingleStaff(
             @Param("createdById") UUID createdById,
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate

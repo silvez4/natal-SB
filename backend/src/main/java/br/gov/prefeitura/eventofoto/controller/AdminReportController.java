@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +23,7 @@ import java.util.UUID;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminReportController {
 
+    private static final ZoneId EVENT_ZONE = ZoneId.of("America/Sao_Paulo");
     private final CitizenPhotoRecordRepository recordRepository;
 
     public AdminReportController(CitizenPhotoRecordRepository recordRepository) {
@@ -39,10 +40,12 @@ public class AdminReportController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate
     ) {
-        Instant start = startDate != null ? startDate.atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.EPOCH;
-        Instant end = endDate != null ? endDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.parse("2100-01-01T00:00:00Z");
+        Instant start = startDate != null ? startDate.atStartOfDay(EVENT_ZONE).toInstant() : Instant.EPOCH;
+        Instant end = endDate != null ? endDate.plusDays(1).atStartOfDay(EVENT_ZONE).toInstant() : Instant.parse("2100-01-01T00:00:00Z");
 
-        List<Object[]> rows = recordRepository.aggregateByStaff(userId, start, end);
+        List<Object[]> rows = userId != null
+                ? recordRepository.aggregateBySingleStaff(userId, start, end)
+                : recordRepository.aggregateAllStaff(start, end);
         List<StaffBreakdownDto> breakdown = rows.stream()
                 .map(r -> new StaffBreakdownDto(
                         r[0].toString(),
@@ -69,13 +72,13 @@ public class AdminReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Instant start = startDate != null ? startDate.atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.EPOCH;
-        Instant end = endDate != null ? endDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.parse("2100-01-01T00:00:00Z");
-        String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : null;
+        Instant start = startDate != null ? startDate.atStartOfDay(EVENT_ZONE).toInstant() : Instant.EPOCH;
+        Instant end = endDate != null ? endDate.plusDays(1).atStartOfDay(EVENT_ZONE).toInstant() : Instant.parse("2100-01-01T00:00:00Z");
+        String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : "";
 
-        Page<CitizenPhotoRecord> result = recordRepository.findFiltered(
-                userId, start, end, cleanSearch, PageRequest.of(page, Math.min(size, 100))
-        );
+        Page<CitizenPhotoRecord> result = userId != null
+                ? recordRepository.findFilteredByUser(userId, start, end, cleanSearch, PageRequest.of(page, Math.min(size, 100)))
+                : recordRepository.findFilteredAll(start, end, cleanSearch, PageRequest.of(page, Math.min(size, 100)));
 
         List<PhotoRecordController.RecordDto> items = result.getContent().stream()
                 .map(PhotoRecordController::toDtoStatic)
@@ -90,12 +93,12 @@ public class AdminReportController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate
     ) {
-        Instant start = startDate != null ? startDate.atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.EPOCH;
-        Instant end = endDate != null ? endDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.parse("2100-01-01T00:00:00Z");
+        Instant start = startDate != null ? startDate.atStartOfDay(EVENT_ZONE).toInstant() : Instant.EPOCH;
+        Instant end = endDate != null ? endDate.plusDays(1).atStartOfDay(EVENT_ZONE).toInstant() : Instant.parse("2100-01-01T00:00:00Z");
 
-        Page<CitizenPhotoRecord> result = recordRepository.findFiltered(
-                userId, start, end, null, PageRequest.of(0, 5000)
-        );
+        Page<CitizenPhotoRecord> result = userId != null
+                ? recordRepository.findFilteredByUser(userId, start, end, "", PageRequest.of(0, 5000))
+                : recordRepository.findFilteredAll(start, end, "", PageRequest.of(0, 5000));
 
         StringBuilder sb = new StringBuilder();
         sb.append("ID,Cidadao,WhatsApp,Funcionario,Moldura,StatusWhatsAppCidadao,StatusWhatsAppPrefeitura,DataHora\n");
