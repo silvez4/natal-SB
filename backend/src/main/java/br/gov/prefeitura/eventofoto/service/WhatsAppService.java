@@ -5,9 +5,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -104,21 +107,25 @@ public class WhatsAppService {
 
     @SuppressWarnings("unchecked")
     private String uploadMedia(byte[] jpegBytes) {
-        MultipartBodyBuilder bodyBuilder = new MultipartBodyBuilder();
-        bodyBuilder.part("messaging_product", "whatsapp");
-        bodyBuilder.part("type", "image/jpeg");
-        bodyBuilder.part("file", new ByteArrayResource(jpegBytes) {
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("messaging_product", "whatsapp");
+        body.add("type", "image/jpeg");
+
+        HttpHeaders fileHeaders = new HttpHeaders();
+        fileHeaders.setContentType(MediaType.IMAGE_JPEG);
+        ByteArrayResource resource = new ByteArrayResource(jpegBytes) {
             @Override
             public String getFilename() {
                 return "foto-evento.jpg";
             }
-        }).contentType(MediaType.IMAGE_JPEG);
+        };
+        body.add("file", new HttpEntity<>(resource, fileHeaders));
 
         Map<String, Object> response = restClient.post()
                 .uri("/{version}/{phoneNumberId}/media", apiVersion, phoneNumberId)
                 .header("Authorization", "Bearer " + accessToken)
                 .contentType(MediaType.MULTIPART_FORM_DATA)
-                .body(bodyBuilder.build())
+                .body(body)
                 .retrieve()
                 .body(Map.class);
 
