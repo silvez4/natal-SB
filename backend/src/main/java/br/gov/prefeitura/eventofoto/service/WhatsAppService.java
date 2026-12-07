@@ -23,6 +23,8 @@ public class WhatsAppService {
     private final String accessToken;
     private final String prefeituraCopyNumber;
     private final String defaultCaption;
+    private final String templateName;
+    private final String templateLang;
     private final RestClient restClient;
 
     public WhatsAppService(
@@ -31,7 +33,9 @@ public class WhatsAppService {
             @Value("${app.whatsapp.phone-number-id}") String phoneNumberId,
             @Value("${app.whatsapp.access-token}") String accessToken,
             @Value("${app.whatsapp.prefeitura-copy-number}") String prefeituraCopyNumber,
-            @Value("${app.whatsapp.default-caption}") String defaultCaption
+            @Value("${app.whatsapp.default-caption}") String defaultCaption,
+            @Value("${app.whatsapp.template-name:}") String templateName,
+            @Value("${app.whatsapp.template-lang:pt_BR}") String templateLang
     ) {
         this.enabled = enabled;
         this.apiVersion = apiVersion;
@@ -39,6 +43,8 @@ public class WhatsAppService {
         this.accessToken = accessToken;
         this.prefeituraCopyNumber = prefeituraCopyNumber;
         this.defaultCaption = defaultCaption;
+        this.templateName = templateName == null ? "" : templateName.trim();
+        this.templateLang = (templateLang == null || templateLang.isBlank()) ? "pt_BR" : templateLang.trim();
         this.restClient = RestClient.builder()
                 .baseUrl("https://graph.facebook.com")
                 .build();
@@ -52,30 +58,36 @@ public class WhatsAppService {
 
     public SendResult sendPhotoToCitizenAndPrefeitura(String citizenPhone, String citizenName, byte[] jpegBytes) {
         String normalizedCitizen = normalizeBrazilPhone(citizenPhone);
-        String normalizedPrefeitura = normalizeBrazilPhone(prefeituraCopyNumber);
+        java.util.List<String> copyNumbers = java.util.Arrays.stream(
+                        (prefeituraCopyNumber == null ? "" : prefeituraCopyNumber).split(","))
+                .map(WhatsAppService::normalizeBrazilPhone)
+                .filter(s -> !s.isBlank())
+                .toList();
 
         if (!enabled || accessToken == null || accessToken.isBlank() || phoneNumberId == null || phoneNumberId.isBlank()) {
-            log.info("[WhatsApp SIMULATED] Enviaria foto de '{}' para cidadão={} e prefeitura={}",
-                    citizenName, normalizedCitizen, normalizedPrefeitura);
+            log.info("[WhatsApp SIMULATED] Enviaria foto de '{}' para cidadão={} e gabinete={}",
+                    citizenName, normalizedCitizen, copyNumbers);
             return new SendResult(
                     WhatsAppStatus.SIMULATED,
-                    normalizedPrefeitura.isBlank() ? WhatsAppStatus.NOT_SENT : WhatsAppStatus.SIMULATED,
+                    copyNumbers.isEmpty() ? WhatsAppStatus.NOT_SENT : WhatsAppStatus.SIMULATED,
                     "WhatsApp Cloud API em modo simulação (configure WHATSAPP_ENABLED=true e credenciais Meta)."
             );
         }
 
         try {
             String mediaId = uploadMedia(jpegBytes);
-            String caption = defaultCaption + " (" + citizenName + ")";
 
-            WhatsAppStatus citizenStatus = sendImageMessage(normalizedCitizen, mediaId, caption);
-            WhatsAppStatus prefeituraStatus = WhatsAppStatus.NOT_SENT;
-            if (!normalizedPrefeitura.isBlank()) {
-                prefeituraStatus = sendImageMessage(
-                        normalizedPrefeitura,
+            WhatsAppStatus citizenStatus = sendImageMessage(normalizedCitizen, mediaId, defaultCaption);
+            WhatsAppStatus prefeituraStatus = copyNumbers.isEmpty() ? WhatsAppStatus.NOT_SENT : WhatsAppStatus.SENT;
+            for (String copyNumber : copyNumbers) {
+                WhatsAppStatus st = sendImageMessage(
+                        copyNumber,
                         mediaId,
-                        "Cópia Prefeitura - Cidadão: " + citizenName + " (" + normalizedCitizen + ")"
+                        defaultCaption + " | Cidadão: " + citizenName + " (" + normalizedCitizen + ")"
                 );
+                if (st == WhatsAppStatus.FAILED) {
+                    prefeituraStatus = WhatsAppStatus.FAILED;
+                }
             }
             return new SendResult(citizenStatus, prefeituraStatus, null);
         } catch (Exception ex) {
@@ -114,16 +126,41 @@ public class WhatsAppService {
         if (toDigits.isBlank()) {
             return WhatsAppStatus.FAILED;
         }
-        Map<String, Object> payload = Map.of(
-                "messaging_product", "whatsapp",
-                "recipient_type", "individual",
-                "to", toDigits,
-                "type", "image",
-                "image", Map.of(
-                        "id", mediaId,
-                        "caption", caption
-                )
-        );
+        Map<String, Object> payload;
+        if (!templateName.isBlank()) {
+            payload = Map.of(
+                    "messaging_product", "whatsapp",
+                    "recipient_type", "individual",
+                    "to", toDigits,
+                    "type", "template",
+                    "template", Map.of(
+                            "name", templateName,
+                            "language", Map.of("code", templateLang),
+                            "components", java.util.List.of(
+                                    Map.of(
+                                            "type", "header",
+                                            "parameters", java.util.List.of(
+                                                    Map.of(
+                                                            "type", "image",
+                                                            "image", Map.of("id", mediaId)
+                                                    )
+                                            )
+                                    )
+                            )
+                    )
+            );
+        } else {
+            payload = Map.of(
+                    "messaging_product", "whatsapp",
+                    "recipient_type", "individual",
+                    "to", toDigits,
+                    "type", "image",
+                    "image", Map.of(
+                            "id", mediaId,
+                            "caption", caption
+                    )
+            );
+        }
 
         restClient.post()
                 .uri("/{version}/{phoneNumberId}/messages", apiVersion, phoneNumberId)

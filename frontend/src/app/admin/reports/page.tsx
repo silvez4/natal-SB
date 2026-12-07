@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
   Radio,
@@ -35,12 +35,13 @@ export default function AdminReportsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [search, setSearch] = useState("");
-  const [liveMode, setLiveMode] = useState(true);
+  const [liveMode, setLiveMode] = useState(false);
 
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [records, setRecords] = useState<PhotoRecord[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
+  const loadedThumbIdsRef = useRef<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,17 +71,23 @@ export default function AdminReportsPage() {
       setRecords(recData.items);
       setTotalElements(recData.totalElements);
 
-      const urls: Record<string, string> = {};
-      await Promise.all(
-        recData.items.map(async (item) => {
-          try {
-            urls[item.id] = await fetchProtectedImageUrl(`/records/${item.id}/image`);
-          } catch {
-            // ignore
-          }
-        })
+      const missingItems = recData.items.filter(
+        (item) => !loadedThumbIdsRef.current.has(item.id)
       );
-      setThumbUrls(urls);
+      if (missingItems.length > 0) {
+        const newUrls: Record<string, string> = {};
+        await Promise.all(
+          missingItems.map(async (item) => {
+            try {
+              newUrls[item.id] = await fetchProtectedImageUrl(`/records/${item.id}/image`);
+              loadedThumbIdsRef.current.add(item.id);
+            } catch {
+              // ignore
+            }
+          })
+        );
+        setThumbUrls((prev) => ({ ...prev, ...newUrls }));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao carregar relatório.");
     } finally {
@@ -96,7 +103,7 @@ export default function AdminReportsPage() {
     if (!liveMode) return;
     const id = setInterval(() => {
       loadReport();
-    }, 5000);
+    }, 15000);
     return () => clearInterval(id);
   }, [liveMode, loadReport]);
 
@@ -143,7 +150,7 @@ export default function AdminReportsPage() {
               }`}
             >
               <Radio className={`w-3.5 h-3.5 ${liveMode ? "animate-pulse" : ""}`} />
-              {liveMode ? "Ao Vivo (5s)" : "Ao Vivo Desligado"}
+              {liveMode ? "Ao Vivo (15s)" : "Ao Vivo Desligado"}
             </button>
 
             <button

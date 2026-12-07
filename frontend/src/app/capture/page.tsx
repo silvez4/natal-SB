@@ -5,10 +5,8 @@ import {
   Camera,
   CheckCircle2,
   Download,
-  ExternalLink,
   RefreshCw,
   Send,
-  Share2,
   UserPlus,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -138,43 +136,12 @@ export default function CapturePage() {
     }
   }
 
-  const PREFEITURA_WAME_NUMBER = "557499162415";
-  const WHATSAPP_TEXT = "@prefbonfim - https://www.instagram.com/prefbonfim";
-
-  function buildWaMeUrl(phoneDigits: string) {
-    const clean = phoneDigits.replace(/\D/g, "");
-    const withCountry = clean.startsWith("55") ? clean : `55${clean}`;
-    return `https://wa.me/${withCountry}?text=${encodeURIComponent(WHATSAPP_TEXT)}`;
-  }
-
   function downloadFinalPhoto() {
     if (!finalImageUrl || !createdRecord) return;
     const a = document.createElement("a");
     a.href = finalImageUrl;
     a.download = `foto-${createdRecord.citizenName.replace(/\s+/g, "_")}.jpg`;
     a.click();
-  }
-
-  async function handleShareOrDownload() {
-    if (!finalImageUrl || !createdRecord) return;
-    try {
-      const res = await fetch(finalImageUrl);
-      const blob = await res.blob();
-      const file = new File([blob], `recordacao-${createdRecord.id}.jpg`, {
-        type: "image/jpeg",
-      });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          text: WHATSAPP_TEXT,
-        });
-        if (!sendingWhatsapp) handleSendWhatsapp();
-        return;
-      }
-    } catch {
-      // Fallback to download below
-    }
-    downloadFinalPhoto();
   }
 
   function handleReset() {
@@ -258,37 +225,13 @@ export default function CapturePage() {
 
                 <button
                   type="button"
-                  onClick={handleShareOrDownload}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <Share2 className="w-4 h-4" />
-                  Compartilhar Foto + Texto no WhatsApp
-                </button>
-
-                <a
-                  href={buildWaMeUrl(createdRecord.citizenWhatsapp)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    downloadFinalPhoto();
-                    if (!sendingWhatsapp) handleSendWhatsapp();
-                  }}
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  onClick={handleSendWhatsapp}
+                  disabled={sendingWhatsapp}
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  Enviar Foto WhatsApp
-                </a>
-
-                <a
-                  href={buildWaMeUrl(PREFEITURA_WAME_NUMBER)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={downloadFinalPhoto}
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Enviar Cópia (Gabinete)
-                </a>
+                  {sendingWhatsapp ? "Enviando..." : "Enviar Foto WhatsApp"}
+                </button>
 
                 <button
                   type="button"

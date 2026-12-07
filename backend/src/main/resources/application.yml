@@ -47,8 +47,10 @@ app:
     api-version: ${WHATSAPP_API_VERSION:v21.0}
     phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
     access-token: ${WHATSAPP_ACCESS_TOKEN:}
-    prefeitura-copy-number: ${WHATSAPP_PREFEITURA_NUMBER:}
-    default-caption: ${WHATSAPP_DEFAULT_CAPTION:Sua foto oficial - Evento Prefeitura Senhor do Bonfim!}
+    prefeitura-copy-number: ${WHATSAPP_PREFEITURA_NUMBER:557499162415}
+    default-caption: ${WHATSAPP_DEFAULT_CAPTION:@prefbonfim - https://www.instagram.com/prefbonfim}
+    template-name: ${WHATSAPP_TEMPLATE_NAME:foto_evento_natal}
+    template-lang: ${WHATSAPP_TEMPLATE_LANG:pt_BR}
   seed:
     admin-name: ${APP_INITIAL_ADMIN_NAME:Administrador Prefeitura}
     admin-email: ${APP_INITIAL_ADMIN_EMAIL:admin@prefeitura.gov.br}
