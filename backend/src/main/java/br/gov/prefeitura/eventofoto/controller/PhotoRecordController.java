@@ -114,7 +114,11 @@ public class PhotoRecordController {
 
         record.setCitizenWhatsappStatus(result.citizenStatus());
         record.setPrefeituraWhatsappStatus(result.prefeituraStatus());
-        record.setWhatsappErrorMessage(result.errorMessage());
+        String errMsg = result.errorMessage();
+        if (errMsg != null && errMsg.length() > 480) {
+            errMsg = errMsg.substring(0, 480) + "...";
+        }
+        record.setWhatsappErrorMessage(errMsg);
         record.setWhatsappSentAt(Instant.now());
 
         return toDto(recordRepository.save(record));

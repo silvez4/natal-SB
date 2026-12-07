@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.Map;
 
@@ -90,8 +91,13 @@ public class WhatsAppService {
                 }
             }
             return new SendResult(citizenStatus, prefeituraStatus, null);
+        } catch (RestClientResponseException ex) {
+            String body = ex.getResponseBodyAsString();
+            log.error("Erro Meta Graph API ({}): {}", ex.getStatusCode(), body);
+            String msg = (body != null && !body.isBlank()) ? body : ex.getMessage();
+            return new SendResult(WhatsAppStatus.FAILED, WhatsAppStatus.FAILED, msg);
         } catch (Exception ex) {
-            log.error("Erro ao enviar foto via WhatsApp Cloud API: {}", ex.getMessage());
+            log.error("Erro ao enviar foto via WhatsApp Cloud API", ex);
             return new SendResult(WhatsAppStatus.FAILED, WhatsAppStatus.FAILED, ex.getMessage());
         }
     }
