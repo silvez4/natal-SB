@@ -5,7 +5,6 @@ import {
   Camera,
   CheckCircle2,
   Download,
-  ExternalLink,
   RefreshCw,
   Send,
   UserPlus,
@@ -145,13 +144,6 @@ export default function CapturePage() {
     a.click();
   }
 
-  function buildCitizenWaMeUrl(phoneDigits: string) {
-    const digits = phoneDigits.replace(/\D/g, "");
-    const phone = digits.startsWith("55") ? digits : `55${digits}`;
-    const text = "Olá! Segue a sua foto registrada no evento.";
-    return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-  }
-
   function handleReset() {
     setCitizenName("");
     setCitizenWhatsapp("");
@@ -240,17 +232,6 @@ export default function CapturePage() {
                   <Send className="w-4 h-4" />
                   {sendingWhatsapp ? "Enviando..." : "Enviar Foto WhatsApp"}
                 </button>
-
-                <a
-                  href={buildCitizenWaMeUrl(createdRecord.citizenWhatsapp)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={downloadFinalPhoto}
-                  className="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Envio Manual (WhatsApp do Aparelho)
-                </a>
 
                 <button
                   type="button"
